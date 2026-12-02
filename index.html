@@ -630,6 +630,10 @@
 
     #pendingCountBadge, #jsReadyBadge { letter-spacing: 0.01em; }
     #pendingArea { max-height: 340px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+    @media (min-width: 1024px) {
+      .pending-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+      .pending-card #pendingArea { flex: 1 1 auto; max-height: none; min-height: 0; }
+    }
 
     /* ── modal ────────────────────────────────────────── */
     .modal-panel {
@@ -934,7 +938,7 @@
 
         <!-- 우측: 승인 대기 & 완료 로그 -->
         <div class="lg:col-span-7 flex flex-col gap-3.5 sm:gap-5">
-          <section class="card p-4 sm:p-5">
+          <section class="card pending-card p-4 sm:p-5">
             <div class="panel-head pb-3 border-b border-white/10">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="panel-icon" aria-hidden="true">
