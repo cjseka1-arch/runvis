@@ -4,321 +4,1066 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RUN-VIS LIVE | 런수학 원장실 실시간 AI 비서</title>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: dark;
+      --bg: #06070b;
+      --ink: #eef1f7;
+      --muted: #98a1b5;
+      --dim: #6a7286;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-2: rgba(255, 255, 255, 0.17);
+      --accent: #ff2f45;
+      --accent-2: #ff6b7a;
+      --mint: #3ee0a5;
+      --sky: #5ad1ff;
+      --amber: #ffc44d;
+      --radius: 22px;
+      --font: 'Pretendard Variable', Pretendard, 'Noto Sans KR', Inter, -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
     body {
-      font-family: 'Noto Sans KR', sans-serif;
-      background-color: #141414;
-      color: #FFFFFF;
+      margin: 0;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--ink);
+      letter-spacing: -0.011em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
     }
-    .live-active {
-      background-color: #E50914 !important;
-      border-color: #E50914 !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 0 24px rgba(229, 9, 20, 0.55);
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.13);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
     }
-    .earphone-active {
-      background-color: #102a22 !important;
-      border-color: #4ade80 !important;
-      color: #4ade80 !important;
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); background-clip: padding-box; }
+    .chat-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+
+    /* ── ambient background ───────────────────────────── */
+    .aura {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(1100px 720px at 50% -25%, #0e1122 0%, transparent 72%),
+        linear-gradient(180deg, #07080d 0%, #05060a 60%, #04050a 100%);
     }
-    .standby-active {
-      background-color: #172038 !important;
-      border-color: #60a5fa !important;
-      color: #93c5fd !important;
+    .aura-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.5;
+      will-change: transform;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #141414; }
-    ::-webkit-scrollbar-thumb { background: #333333; border-radius: 3px; }
+    .a1 { width: 620px; height: 620px; left: -180px; top: -240px; background: radial-gradient(circle, rgba(255, 47, 69, 0.55), transparent 66%); animation: drift-a 20s ease-in-out infinite alternate; }
+    .a2 { width: 580px; height: 580px; right: -160px; top: -140px; background: radial-gradient(circle, rgba(72, 116, 255, 0.42), transparent 66%); animation: drift-b 24s ease-in-out infinite alternate; }
+    .a3 { width: 720px; height: 460px; left: 32%; bottom: -230px; background: radial-gradient(circle, rgba(62, 224, 165, 0.20), transparent 68%); animation: drift-a 28s ease-in-out infinite alternate; }
+    .aura-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 64px 64px;
+      -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+      mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+      opacity: 0.55;
+    }
+    @keyframes drift-a { to { transform: translate3d(46px, 34px, 0) scale(1.08); } }
+    @keyframes drift-b { to { transform: translate3d(-56px, 44px, 0) scale(1.10); } }
+
+    /* ── layout shell ─────────────────────────────────── */
+    .shell { width: 100%; max-width: 1180px; margin: 0 auto; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(180deg, rgba(5, 6, 11, 0.90), rgba(5, 6, 11, 0.62));
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      backdrop-filter: blur(22px) saturate(150%);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: radial-gradient(125% 125% at 22% 0%, #ff7482 0%, #e11028 42%, #7c0513 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 10px 26px -12px rgba(255, 47, 69, 0.95),
+        0 0 0 1px rgba(255, 255, 255, 0.10);
+    }
+    .brand-word {
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      background: linear-gradient(100deg, #ffffff 0%, #ffe3e6 40%, #ff7b88 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      white-space: nowrap;
+    }
+    .brand-sub { font-size: 11px; color: var(--dim); letter-spacing: 0.02em; }
+    .live-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #ffc2c9;
+      background: rgba(255, 47, 69, 0.14);
+      border: 1px solid rgba(255, 47, 69, 0.38);
+    }
+    .live-tag i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ff2f45;
+      box-shadow: 0 0 8px rgba(255, 47, 69, 0.95);
+      animation: tag-blink 2.2s ease-in-out infinite;
+    }
+    @keyframes tag-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    /* ── surfaces ─────────────────────────────────────── */
+    .card {
+      position: relative;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.020) 42%, rgba(255, 255, 255, 0.012) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.075),
+        0 1px 2px rgba(0, 0, 0, 0.55),
+        0 34px 64px -46px rgba(0, 0, 0, 0.95);
+      -webkit-backdrop-filter: blur(22px) saturate(130%);
+      backdrop-filter: blur(22px) saturate(130%);
+    }
+
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-title { font-size: 12.5px; font-weight: 800; color: #f2f5fb; letter-spacing: -0.01em; }
+    .panel-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #ff8b96;
+      background: rgba(255, 47, 69, 0.12);
+      border: 1px solid rgba(255, 47, 69, 0.26);
+      flex: 0 0 auto;
+    }
+    .panel-icon svg { width: 13px; height: 13px; }
+
+    /* ── chips / pills ────────────────────────────────── */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .chip-mint { color: #7cf0c6; background: rgba(62, 224, 165, 0.10); border-color: rgba(62, 224, 165, 0.32); }
+
+    .model-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #ccd4e6;
+    }
+    .model-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff2f45;
+      box-shadow: 0 0 10px rgba(255, 47, 69, 0.95);
+    }
+
+    #stateDot, #liveSwitchBadge, #gateStatusBadge { letter-spacing: 0.02em; }
+    #statePill {
+      border-radius: 999px;
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    #stateLabel { font-size: 11.5px; }
+    #aiModeBadge { transition: all 0.25s ease; }
+    #memoryBadge { transition: all 0.25s ease; }
+
+    /* ── mode buttons ─────────────────────────────────── */
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #c3cade;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      cursor: pointer;
+    }
+    .mode-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.085); border-color: var(--line-2); }
+    .mode-btn.standby-active {
+      color: #b6ebff;
+      background: linear-gradient(180deg, rgba(90, 209, 255, 0.22), rgba(90, 209, 255, 0.07));
+      border-color: rgba(90, 209, 255, 0.52);
+      box-shadow: 0 0 0 1px rgba(90, 209, 255, 0.14), 0 0 24px -8px rgba(90, 209, 255, 0.85);
+    }
+    .mode-btn.earphone-active {
+      color: #96f5d3;
+      background: linear-gradient(180deg, rgba(62, 224, 165, 0.22), rgba(62, 224, 165, 0.07));
+      border-color: rgba(62, 224, 165, 0.50);
+      box-shadow: 0 0 0 1px rgba(62, 224, 165, 0.14), 0 0 24px -8px rgba(62, 224, 165, 0.80);
+    }
+
+    /* ── live voice card ──────────────────────────────── */
+    .live-toggle {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      padding: 16px 18px;
+      border-radius: 18px;
+      text-align: left;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: linear-gradient(140deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.022) 55%, rgba(255, 255, 255, 0.012) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      transition: transform 0.18s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .live-toggle:hover {
+      border-color: rgba(255, 255, 255, 0.19);
+      background: linear-gradient(140deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.032) 55%, rgba(255, 255, 255, 0.014) 100%);
+    }
+    .live-toggle:active { transform: scale(0.994); }
+    .live-toggle.live-active {
+      border-color: rgba(255, 96, 112, 0.46);
+      background:
+        radial-gradient(120% 170% at 0% 0%, rgba(255, 47, 69, 0.30) 0%, rgba(88, 6, 17, 0.28) 42%, rgba(255, 255, 255, 0.035) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 0 0 1px rgba(255, 96, 112, 0.16),
+        0 34px 70px -46px rgba(255, 47, 69, 0.95);
+    }
+
+    .live-copy { min-width: 0; flex: 1 1 auto; }
+    .live-title { font-size: 16.5px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1.35; }
+    .live-sub { margin-top: 4px; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+
+    /* the orb */
+    .orb { position: relative; flex: 0 0 auto; width: 68px; height: 68px; display: grid; place-items: center; }
+    .orb-halo {
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 47, 69, 0.42) 0%, rgba(255, 47, 69, 0.10) 52%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      filter: blur(6px);
+    }
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 118, 132, 0.62);
+      opacity: 0;
+    }
+    #micIconWrap {
+      position: relative;
+      z-index: 2;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #dbe0ee;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.035) 60%, rgba(255, 255, 255, 0.02) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 10px 24px -14px rgba(0, 0, 0, 0.95);
+      transition: color 0.3s ease, background 0.35s ease, box-shadow 0.35s ease;
+    }
+    #micIconWrap svg { width: 24px; height: 24px; }
+
+    .live-toggle.live-active .orb-halo { opacity: 1; animation: halo-breathe 3.6s ease-in-out infinite; }
+    .live-toggle.live-active .orb-ring { animation: ring-out 3s cubic-bezier(0.2, 0.6, 0.35, 1) infinite; }
+    .live-toggle.live-active .orb-ring:nth-of-type(3) { animation-delay: 1s; }
+    .live-toggle.live-active .orb-ring:nth-of-type(4) { animation-delay: 2s; }
+    .live-toggle.live-active #micIconWrap {
+      color: #83000f;
+      background: radial-gradient(125% 125% at 30% 18%, #ffffff 0%, #ffe6e9 26%, #ff7a88 62%, #ff2f45 100%);
+      border-color: rgba(255, 255, 255, 0.62);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 0 26px rgba(255, 47, 69, 0.72),
+        0 0 80px rgba(255, 47, 69, 0.38);
+    }
+    @keyframes halo-breathe {
+      0%, 100% { transform: scale(0.94); opacity: 0.75; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes ring-out {
+      0% { transform: scale(0.58); opacity: 0; }
+      14% { opacity: 0.85; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+
+    /* mute */
+    .live-mute {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      transition: background 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+    .live-mute:hover { background: rgba(255, 255, 255, 0.085); border-color: var(--line-2); }
+
+    /* status strip */
+    .status-strip {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(0, 0, 0, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .status-key {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ff7b88;
+      padding-top: 2px;
+    }
+    #liveStatusText { font-size: 12px; color: #d3dae9; }
+    .meter {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    #volumeBar { border-radius: 999px; box-shadow: 0 0 12px rgba(255, 255, 255, 0.22); }
+    #gateMarker {
+      background: linear-gradient(180deg, #ffb3bb, #ff2f45);
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(255, 47, 69, 0.95);
+    }
+    #noiseGateSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      outline: none;
+    }
+    #noiseGateSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #ff2f45;
+      background: linear-gradient(160deg, #ffffff, #ffd9dd);
+      box-shadow: 0 0 12px rgba(255, 47, 69, 0.85);
+      cursor: pointer;
+    }
+    #noiseGateSlider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #ff2f45;
+      background: linear-gradient(160deg, #ffffff, #ffd9dd);
+      box-shadow: 0 0 12px rgba(255, 47, 69, 0.85);
+      cursor: pointer;
+    }
+    #noiseGateSlider::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); }
+
+    /* ── youtube ──────────────────────────────────────── */
+    .yt-card {
+      border-color: rgba(255, 47, 69, 0.34);
+      background:
+        radial-gradient(120% 180% at 0% 0%, rgba(255, 47, 69, 0.18) 0%, rgba(255, 255, 255, 0.022) 55%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+    }
+    .yt-badge {
+      flex: 0 0 auto;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #fff;
+      background: linear-gradient(160deg, #ff4a5d, #c9102a);
+      box-shadow: 0 6px 16px -10px rgba(255, 47, 69, 0.95);
+    }
+    #youtubeIframeWrap { border-radius: 14px; box-shadow: 0 18px 44px -30px #000; }
+
+    /* ── buttons ──────────────────────────────────────── */
+    .ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ccd4e6;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .ghost-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.10); border-color: var(--line-2); }
+    .accent-btn-sm {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(160deg, #ff4a5d, #cf1226);
+      border: 1px solid rgba(255, 126, 138, 0.42);
+      box-shadow: 0 8px 18px -12px rgba(255, 47, 69, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: filter 0.18s ease, transform 0.18s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .accent-btn-sm:hover { filter: brightness(1.08); }
+    .accent-btn-sm:active { transform: translateY(1px); }
+    .send-btn {
+      flex: 0 0 auto;
+      padding: 9px 18px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(160deg, #ff4a5d, #d2132a);
+      border: 1px solid rgba(255, 128, 140, 0.42);
+      box-shadow: 0 10px 22px -14px rgba(255, 47, 69, 1), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: filter 0.18s ease, transform 0.18s ease;
+      cursor: pointer;
+    }
+    .send-btn:hover { filter: brightness(1.08); }
+    .send-btn:active { transform: translateY(1px); }
+    .link-btn { font-size: 11px; font-weight: 700; color: var(--dim); transition: color 0.18s ease; cursor: pointer; }
+    .link-btn:hover { color: #fff; }
+    .header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ccd4e6;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .header-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.10); border-color: var(--line-2); }
+    .header-btn svg { width: 13px; height: 13px; opacity: 0.85; }
+
+    /* ── chat ─────────────────────────────────────────── */
+    .chat-form { background: rgba(0, 0, 0, 0.26); }
+    .input-shell {
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.34);
+      padding: 4px 4px 4px 12px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .input-shell:focus-within {
+      border-color: rgba(255, 47, 69, 0.50);
+      box-shadow: 0 0 0 3px rgba(255, 47, 69, 0.12);
+    }
+    #textInput { font-size: 12.5px; padding: 8px 0; }
+    #textInput::placeholder { color: #5f677b; }
+
+    .bubble {
+      max-width: 92%;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      line-height: 1.66;
+      border-radius: 16px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .bubble-ai {
+      color: #e7ebf4;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028));
+      border: 1px solid var(--line);
+      border-top-left-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .bubble-user {
+      color: #fff;
+      background: linear-gradient(160deg, rgba(255, 47, 69, 0.24), rgba(255, 47, 69, 0.10));
+      border: 1px solid rgba(255, 47, 69, 0.36);
+      border-top-right-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .msg-system {
+      max-width: 100%;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #ffb3bb;
+      background: rgba(255, 47, 69, 0.10);
+      border: 1px solid rgba(255, 47, 69, 0.28);
+      word-break: break-all;
+    }
+    .msg-meta { font-size: 10px; font-weight: 800; letter-spacing: 0.07em; color: var(--dim); }
+    .msg-meta-ai { color: #ff7f8c; }
+
+    /* ── tasks / logs ─────────────────────────────────── */
+    .task-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.062), rgba(255, 255, 255, 0.018));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .task-tag {
+      flex: 0 0 auto;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ff9aa4;
+      background: rgba(255, 47, 69, 0.14);
+      border: 1px solid rgba(255, 47, 69, 0.32);
+    }
+    .task-title { font-size: 12.5px; font-weight: 800; color: #fff; }
+    .task-body { font-size: 11.5px; line-height: 1.62; color: #c4ccdd; }
+    .task-approve {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(160deg, #ff4a5d, #cf1226);
+      border: 1px solid rgba(255, 126, 138, 0.4);
+      box-shadow: 0 8px 18px -12px rgba(255, 47, 69, 0.95);
+      transition: filter 0.18s ease;
+      cursor: pointer;
+    }
+    .task-approve:hover { filter: brightness(1.08); }
+    .task-textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: #dfe4ef;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--line);
+      outline: none;
+      resize: vertical;
+    }
+    .task-textarea:focus { border-color: rgba(255, 47, 69, 0.5); box-shadow: 0 0 0 3px rgba(255, 47, 69, 0.10); }
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      background: rgba(255, 255, 255, 0.032);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .log-time { font-size: 10px; color: var(--dim); letter-spacing: 0.02em; }
+    .empty-state { padding: 26px 12px; text-align: center; font-size: 11.5px; line-height: 1.65; color: var(--dim); }
+
+    #pendingCountBadge, #jsReadyBadge { letter-spacing: 0.01em; }
+    #pendingArea { max-height: 340px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+
+    /* ── modal ────────────────────────────────────────── */
+    .modal-panel {
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.025) 30%, rgba(10, 11, 17, 0.96) 100%),
+        #0a0b11;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 40px 100px -40px #000,
+        0 0 0 1px rgba(0, 0, 0, 0.4);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      color: #eaf0fa;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid var(--line);
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .field::placeholder { color: #5a6276; }
+    .field:focus {
+      border-color: rgba(255, 47, 69, 0.55);
+      box-shadow: 0 0 0 3px rgba(255, 47, 69, 0.13);
+      background: rgba(0, 0, 0, 0.52);
+    }
+    select.field {
+      -webkit-appearance: none;
+      appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a1b5' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+    }
+    #modalVoiceSelect option { background: #0b0c12; color: #eef1f7; }
+    .field-hint { margin-top: 5px; font-size: 10px; color: #5f677b; }
+    .modal-section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7c849a;
+    }
+    .modal-section-label::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.07); }
+
+    /* ── toast ────────────────────────────────────────── */
+    .toast {
+      max-width: min(92vw, 460px);
+      border-radius: 12px;
+      color: #f4f7ff;
+      background: rgba(18, 20, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px -24px #000, inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ── responsive ───────────────────────────────────── */
+    @media (max-width: 640px) {
+      .live-title { font-size: 15px; }
+      .live-sub { font-size: 11px; }
+      .orb { width: 60px; height: 60px; }
+      #micIconWrap { width: 50px; height: 50px; }
+      #micIconWrap svg { width: 21px; height: 21px; }
+      .live-toggle { gap: 12px; padding: 14px 14px; border-radius: 16px; }
+      .bubble { font-size: 12px; padding: 9px 12px; }
+      #liveStatusText { font-size: 11.5px; }
+      .card { border-radius: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aura-blob, .orb-halo, .orb-ring, .live-tag i { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+
+    :focus-visible { outline: 2px solid rgba(255, 108, 122, 0.75); outline-offset: 2px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+  <!-- 앰비언트 배경 -->
+  <div class="aura" aria-hidden="true">
+    <span class="aura-blob a1"></span>
+    <span class="aura-blob a2"></span>
+    <span class="aura-blob a3"></span>
+    <span class="aura-grid"></span>
+  </div>
 
   <!-- 이어폰 출력 고정용 숨김 오디오 태그 -->
   <audio id="remoteAudio" autoplay playsinline class="hidden"></audio>
 
   <!-- 상단 헤더 -->
-  <header class="bg-black border-b border-[#333333] px-4 py-3.5 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <span class="text-lg sm:text-xl font-black tracking-wide text-[#E50914]">RUN-VIS</span>
-        <span class="px-1.5 py-0.5 rounded bg-[#E50914]/20 border border-[#E50914]/50 text-[10px] font-black text-[#ff6b72]">LIVE</span>
-        <span class="text-xs text-[#B3B3B3] hidden sm:inline">호출 자동기상 · 이어폰 최적화 · 자가 교정 · 유튜브</span>
+  <header class="site-header">
+    <div class="shell px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5a3 3 0 0 0-3 3v6.2a3 3 0 0 0 6 0V5.5a3 3 0 0 0-3-3Z" />
+            <path d="M18.5 11.2v.8a6.5 6.5 0 0 1-13 0v-.8" />
+            <path d="M12 18.5V21.5M8.8 21.5h6.4" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="brand-word">RUN-VIS</span>
+            <span class="live-tag"><i></i>LIVE</span>
+          </div>
+          <div class="brand-sub mt-0.5 hidden sm:block">호출 자동기상 · 이어폰 최적화 · 자가 교정 · 유튜브</div>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <div id="statePill" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333333] text-xs font-bold text-[#999999]">
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="statePill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11.5px] font-bold text-[#98a1b5]">
           <span id="stateDot" class="w-2 h-2 rounded-full bg-[#666666]"></span>
           <span id="stateLabel">대기중</span>
         </div>
         <button
           type="button"
           id="btnOpenSettings"
-          class="px-3 py-1.5 rounded bg-[#222222] border border-[#333333] text-xs font-bold text-[#B3B3B3] hover:text-white cursor-pointer"
-        >설정</button>
+          class="header-btn"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.2.36.55.63.96.72H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          <span class="hidden sm:inline">설정</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- 메인 영역 -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+  <main class="relative z-10 flex-1 w-full px-3 sm:px-6 pt-4 sm:pt-6 pb-8">
+    <div class="shell space-y-3.5 sm:space-y-5">
 
-    <!-- 1. 실시간 Live 컨트롤 -->
-    <section class="bg-[#222222] border border-[#333333] rounded-lg p-4 sm:p-5 space-y-3.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-bold uppercase tracking-wider text-[#B3B3B3]">Gemini 3.8 Live</span>
-          <span id="jsReadyBadge" class="text-[11px] px-2 py-0.5 rounded bg-[#141414] border border-[#4ade80]/50 text-[#4ade80] font-bold">
-            자가 교정 ON
-          </span>
-          <span id="memoryBadge" class="text-[11px] px-2 py-0.5 rounded bg-[#141414] border border-[#333333] text-[#B3B3B3] font-bold">
-            기억 스캔 중...
-          </span>
+      <!-- 1. 실시간 Live 컨트롤 -->
+      <section class="card p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="model-tag"><span class="model-dot"></span>Gemini 3.8 Live</span>
+            <span id="jsReadyBadge" class="chip chip-mint">자가 교정 ON</span>
+            <span id="memoryBadge" class="chip">기억 스캔 중...</span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btnStandbyMode" class="mode-btn">💤 호출 대기 OFF</button>
+            <button type="button" id="btnEarphoneMode" class="mode-btn">🎧 이어폰 모드 OFF</button>
+            <span id="aiModeBadge" class="chip">⏸ 대기중</span>
+          </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            id="btnStandbyMode"
-            class="px-2.5 py-1 rounded-full bg-[#141414] border border-[#444444] text-xs font-bold text-[#CCCCCC] hover:text-white cursor-pointer transition"
-          >💤 호출 대기 OFF</button>
-          <button
-            type="button"
-            id="btnEarphoneMode"
-            class="px-2.5 py-1 rounded-full bg-[#141414] border border-[#444444] text-xs font-bold text-[#CCCCCC] hover:text-white cursor-pointer transition"
-          >🎧 이어폰 모드 OFF</button>
-          <span id="aiModeBadge" class="px-2.5 py-1 rounded-full bg-[#141414] border border-[#333333] text-xs font-bold text-[#999999]">
-            ⏸ 대기중
-          </span>
-        </div>
-      </div>
 
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <button
-          type="button"
-          id="liveToggleBtn"
-          class="flex-1 py-4 px-4 rounded-lg border border-[#444444] bg-[#181818] hover:bg-[#2a2a2a] active:scale-[0.99] transition flex items-center justify-between gap-3 cursor-pointer"
-        >
-          <div class="flex items-center gap-3.5">
-            <span id="micIconWrap" class="w-11 h-11 rounded-full bg-[#2a2a2a] flex items-center justify-center shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
-              </svg>
+        <div class="mt-4 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+          <button type="button" id="liveToggleBtn" class="live-toggle flex-1">
+            <span class="orb" aria-hidden="true">
+              <span class="orb-halo"></span>
+              <span class="orb-ring"></span>
+              <span class="orb-ring"></span>
+              <span class="orb-ring"></span>
+              <span id="micIconWrap" class="w-11 h-11 rounded-full flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.4a3 3 0 0 0-3 3v6.1a3 3 0 0 0 6 0V5.4a3 3 0 0 0-3-3Z" />
+                  <path d="M18.6 11.2v.7a6.6 6.6 0 0 1-13.2 0v-.7" />
+                  <path d="M12 18.6v3.2M8.9 21.8h6.2" />
+                </svg>
+              </span>
             </span>
-            <div class="text-left">
-              <div id="liveBtnTitle" class="text-base font-bold text-white">실시간 음성 대화 시작</div>
-              <div id="liveBtnSub" class="text-xs text-[#B3B3B3]">호출 대기 ON 시 "런비스!"로 자동 연결 · 20초 무음 자동 종료</div>
-            </div>
-          </div>
-          <span id="liveSwitchBadge" class="px-3 py-1 rounded bg-[#2a2a2a] text-xs font-bold text-[#999999] shrink-0">OFF</span>
-        </button>
+            <span class="live-copy">
+              <span id="liveBtnTitle" class="live-title block">실시간 음성 대화 시작</span>
+              <span id="liveBtnSub" class="live-sub block">호출 대기 ON 시 "런비스!"로 자동 연결 · 20초 무음 자동 종료</span>
+            </span>
+            <span id="liveSwitchBadge" class="px-3 py-1 rounded-lg bg-white/5 text-[#98a1b5] text-[11px] font-black shrink-0">OFF</span>
+          </button>
 
-        <button
-          type="button"
-          id="btnMuteMic"
-          class="hidden sm:w-36 py-3.5 px-4 rounded-lg border border-[#3a3a3a] bg-[#181818] hover:bg-[#2a2a2a] transition flex sm:flex-col items-center justify-center gap-1 text-center cursor-pointer"
-        >
-          <span id="muteBtnTitle" class="text-xs font-bold text-white">마이크 끄기</span>
-          <span id="muteBtnSub" class="text-[11px] text-[#999999]">일시 음소거</span>
-        </button>
-      </div>
-
-      <!-- 실시간 상태, 음량 바 & 잡음 컨트롤 -->
-      <div class="bg-[#141414] border border-[#333333] rounded-md px-3.5 py-2.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-[#E50914] font-bold shrink-0">상태:</span>
-            <span id="liveStatusText" class="text-[#DDDDDD] truncate">[실시간 음성 대화 시작] 또는 노트북에서는 [💤 호출 대기 ON]을 눌러보세요.</span>
-          </div>
-        </div>
-
-        <div id="volumeBarWrap" class="hidden space-y-2">
-          <div class="relative w-full h-2 bg-[#222222] rounded-full overflow-hidden">
-            <div id="volumeBar" class="h-full bg-[#4ade80] transition-all duration-75" style="width: 0%;"></div>
-            <div id="gateMarker" class="absolute top-0 bottom-0 w-0.5 bg-[#E50914] z-10" style="left: 0%;"></div>
-          </div>
-
-          <div class="flex items-center justify-between gap-3 text-[11px]">
-            <span class="text-[#999999] shrink-0">잡음 차단 <strong id="gateValueLabel" class="text-white">0</strong></span>
-            <input
-              id="noiseGateSlider"
-              type="range"
-              min="0"
-              max="40"
-              value="0"
-              class="flex-1 accent-[#E50914] h-1.5 cursor-pointer"
-            />
-            <span id="gateStatusBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-[#222222] text-[#888888] shrink-0">대기</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 1-2. 유튜브 미니 플레이어 (재생 시에만 표시) -->
-    <section id="youtubePlayerSection" class="hidden bg-[#222222] border border-[#E50914]/60 rounded-lg p-3.5 sm:p-4 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="px-2 py-0.5 rounded bg-[#E50914] text-[10px] font-black text-white shrink-0">YOUTUBE</span>
-          <span id="youtubeTitleText" class="text-xs sm:text-sm font-bold text-white truncate">재생 중...</span>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <a
-            id="youtubeExternalLink"
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="px-2.5 py-1 rounded bg-[#181818] border border-[#444444] text-[11px] font-bold text-[#DDDDDD] hover:text-white"
-          >유튜브에서 열기</a>
           <button
             type="button"
-            id="btnStopYoutube"
-            class="px-2.5 py-1 rounded bg-[#E50914] hover:bg-[#c80812] text-[11px] font-bold text-white cursor-pointer"
-          >정지 · 닫기</button>
-        </div>
-      </div>
-
-      <div id="youtubeIframeWrap" class="w-full max-w-xl mx-auto aspect-video bg-black rounded-md overflow-hidden border border-[#333333]"></div>
-    </section>
-
-    <!-- 2. 하단 2단 영역: 대화창 & 승인 대기열 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-      <!-- 좌측: 텍스트 입력 & 처리 알림 -->
-      <section class="lg:col-span-5 bg-[#222222] border border-[#333333] rounded-lg flex flex-col h-[460px]">
-        <div class="px-4 py-3 border-b border-[#333333] flex items-center justify-between">
-          <span class="text-xs font-bold text-white">텍스트 입력 · 처리 알림</span>
-          <button type="button" id="btnClearChat" class="text-[11px] text-[#B3B3B3] hover:text-white cursor-pointer">비우기</button>
+            id="btnMuteMic"
+            class="hidden sm:w-32 py-3.5 px-3 flex sm:flex-col items-center justify-center gap-1 text-center live-mute shrink-0"
+          >
+            <span id="muteBtnTitle" class="text-[12px] font-bold text-white">마이크 끄기</span>
+            <span id="muteBtnSub" class="text-[10.5px] text-[#9aa3b7]">일시 음소거</span>
+          </button>
         </div>
 
-        <div id="chatStream" class="flex-1 overflow-y-auto p-4 space-y-3">
-          <div class="flex flex-col items-start space-y-1">
-            <span class="text-[11px] font-bold text-[#E50914]">RUN-VIS LIVE</span>
-            <div class="bg-[#181818] border border-[#333333] rounded-lg rounded-tl-none px-3.5 py-2.5 text-xs sm:text-sm text-[#EAEAEA] max-w-[92%] leading-relaxed">
-              노트북에서는 [💤 호출 대기 ON]과 [🎧 이어폰 모드 ON]을 켜두세요. 평소엔 요금 0원으로 대기하다가 "런비스!" 부르면 바로 연결되고, 대화가 끝나면 자동으로 대기 상태로 돌아갑니다.
+        <!-- 실시간 상태, 음량 바 & 잡음 컨트롤 -->
+        <div class="status-strip">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <span class="status-key">상태</span>
+              <span id="liveStatusText" class="truncate">[실시간 음성 대화 시작] 또는 노트북에서는 [💤 호출 대기 ON]을 눌러보세요.</span>
+            </div>
+          </div>
+
+          <div id="volumeBarWrap" class="hidden space-y-2.5">
+            <div class="meter">
+              <div id="volumeBar" class="h-full transition-all duration-75" style="width: 0%;"></div>
+              <div id="gateMarker" class="absolute top-0 bottom-0 w-0.5 z-10" style="left: 0%;"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 text-[11px]">
+              <span class="text-[#9aa3b7] shrink-0">잡음 차단 <strong id="gateValueLabel" class="text-white">0</strong></span>
+              <input
+                id="noiseGateSlider"
+                type="range"
+                min="0"
+                max="40"
+                value="0"
+                class="flex-1 cursor-pointer"
+              />
+              <span id="gateStatusBadge" class="text-[10px] px-2 py-0.5 rounded-md bg-white/5 text-[#7c8498] shrink-0">대기</span>
             </div>
           </div>
         </div>
-
-        <form id="chatForm" class="p-3 border-t border-[#333333] bg-[#1a1a1a] rounded-b-lg flex gap-2">
-          <input
-            id="textInput"
-            type="text"
-            placeholder="통화 중 글자로도 입력 가능 (예: 앞으로 말투 더 친근하게 해줘)"
-            class="flex-1 bg-[#111111] border border-[#333333] focus:border-white rounded-md px-3 py-2 text-xs sm:text-sm text-white outline-none"
-          />
-          <button
-            type="submit"
-            class="px-4 py-2 rounded-md bg-[#E50914] hover:bg-[#c80812] text-xs sm:text-sm font-bold text-white cursor-pointer shrink-0"
-          >전송</button>
-        </form>
       </section>
 
-      <!-- 우측: 승인 대기 & 완료 로그 -->
-      <div class="lg:col-span-7 space-y-4">
-        <section class="bg-[#222222] border border-[#333333] rounded-lg p-4 space-y-3">
-          <div class="flex items-center justify-between border-b border-[#333333] pb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-white">원장님 승인 대기 작업</span>
-              <span id="pendingCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#141414] border border-[#333333] text-[#B3B3B3]">0건</span>
-            </div>
+      <!-- 1-2. 유튜브 미니 플레이어 (재생 시에만 표시) -->
+      <section id="youtubePlayerSection" class="hidden card yt-card p-3.5 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="yt-badge">YOUTUBE</span>
+            <span id="youtubeTitleText" class="text-[12.5px] sm:text-sm font-bold text-white truncate">재생 중...</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a
+              id="youtubeExternalLink"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ghost-btn"
+            >유튜브에서 열기</a>
             <button
               type="button"
-              id="approveAllBtn"
-              class="hidden px-3 py-1.5 rounded bg-[#E50914] hover:bg-[#c80812] text-xs font-bold text-white cursor-pointer"
-            >전체 승인 및 문자 발송</button>
+              id="btnStopYoutube"
+              class="accent-btn-sm"
+            >정지 · 닫기</button>
+          </div>
+        </div>
+
+        <div id="youtubeIframeWrap" class="w-full max-w-xl mx-auto aspect-video bg-black rounded-xl overflow-hidden border border-white/10"></div>
+      </section>
+
+      <!-- 2. 하단 2단 영역: 대화창 & 승인 대기열 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
+
+        <!-- 좌측: 텍스트 입력 & 처리 알림 -->
+        <section class="card lg:col-span-5 flex flex-col h-[440px] sm:h-[520px] overflow-hidden">
+          <div class="panel-head px-4 sm:px-5 py-3.5 border-b border-white/10">
+            <div class="flex items-center gap-2">
+              <span class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                </svg>
+              </span>
+              <span class="panel-title">텍스트 입력 · 처리 알림</span>
+            </div>
+            <button type="button" id="btnClearChat" class="link-btn">비우기</button>
           </div>
 
-          <div id="pendingArea" class="space-y-3">
-            <div class="py-7 text-center text-xs text-[#777777]">
-              대화 중 출결·보강·과제·학부모 리포트·기억 저장·자가 교정 규칙이 여기에 카드로 정리됩니다.
+          <div id="chatStream" class="chat-scroll flex-1 overflow-y-auto px-3.5 sm:px-4 py-4 space-y-3.5">
+            <div class="flex flex-col items-start gap-1">
+              <span class="msg-meta msg-meta-ai">RUN-VIS LIVE</span>
+              <div class="bubble bubble-ai">
+                노트북에서는 [💤 호출 대기 ON]과 [🎧 이어폰 모드 ON]을 켜두세요. 평소엔 요금 0원으로 대기하다가 "런비스!" 부르면 바로 연결되고, 대화가 끝나면 자동으로 대기 상태로 돌아갑니다.
+              </div>
             </div>
           </div>
+
+          <form id="chatForm" class="chat-form p-3 border-t border-white/10">
+            <div class="input-shell flex items-center gap-2">
+              <input
+                id="textInput"
+                type="text"
+                placeholder="통화 중 글자로도 입력 가능 (예: 앞으로 말투 더 친근하게 해줘)"
+                class="flex-1 bg-transparent text-white outline-none border-0"
+              />
+              <button
+                type="submit"
+                class="send-btn"
+              >전송</button>
+            </div>
+          </form>
         </section>
 
-        <section class="bg-[#222222] border border-[#333333] rounded-lg p-4 space-y-3">
-          <div class="flex items-center justify-between border-b border-[#333333] pb-2.5">
-            <span class="text-xs font-bold text-white">승인 완료 로그</span>
-            <button type="button" id="btnClearLogs" class="text-[11px] text-[#B3B3B3] hover:text-white cursor-pointer">지우기</button>
-          </div>
-          <div id="logArea" class="space-y-2 max-h-44 overflow-y-auto">
-            <div class="py-3 text-center text-xs text-[#666666]">완료된 내역이 없습니다.</div>
-          </div>
-        </section>
+        <!-- 우측: 승인 대기 & 완료 로그 -->
+        <div class="lg:col-span-7 flex flex-col gap-3.5 sm:gap-5">
+          <section class="card p-4 sm:p-5">
+            <div class="panel-head pb-3 border-b border-white/10">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="panel-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  </svg>
+                </span>
+                <span class="panel-title">원장님 승인 대기 작업</span>
+                <span id="pendingCountBadge" class="chip">0건</span>
+              </div>
+              <button
+                type="button"
+                id="approveAllBtn"
+                class="hidden accent-btn-sm"
+              >전체 승인 및 문자 발송</button>
+            </div>
+
+            <div id="pendingArea" class="space-y-3 pt-3">
+              <div class="empty-state">
+                대화 중 출결·보강·과제·학부모 리포트·기억 저장·자가 교정 규칙이 여기에 카드로 정리됩니다.
+              </div>
+            </div>
+          </section>
+
+          <section class="card p-4 sm:p-5">
+            <div class="panel-head pb-2.5 border-b border-white/10">
+              <div class="flex items-center gap-2">
+                <span class="panel-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7.5V12l3 1.8" />
+                  </svg>
+                </span>
+                <span class="panel-title">승인 완료 로그</span>
+              </div>
+              <button type="button" id="btnClearLogs" class="link-btn">지우기</button>
+            </div>
+            <div id="logArea" class="chat-scroll space-y-2 pt-3 max-h-44 overflow-y-auto">
+              <div class="empty-state">완료된 내역이 없습니다.</div>
+            </div>
+          </section>
+        </div>
       </div>
+
+      <footer class="pt-1 pb-2 text-center text-[10px] tracking-[0.12em] text-[#4c5468] uppercase">
+        RUN-VIS · 런수학학원 원장실 전용 AI 비서
+      </footer>
     </div>
   </main>
 
   <!-- 설정 모달 -->
-  <div id="settingsModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-    <div class="bg-[#222222] border border-[#333333] rounded-lg max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-[#333333] pb-3">
-        <h3 class="text-base font-bold text-white">런비스 Live 설정</h3>
-        <button type="button" id="btnCloseSettingsX" class="text-[#B3B3B3] hover:text-white text-sm font-bold px-2 py-1 cursor-pointer">✕</button>
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#04050a]/80" style="backdrop-filter: blur(14px) saturate(120%); -webkit-backdrop-filter: blur(14px) saturate(120%);">
+    <div class="modal-panel w-full max-w-lg p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-white/10">
+        <div>
+          <h3 class="text-[15px] font-extrabold text-white tracking-tight">런비스 Live 설정</h3>
+          <p class="mt-1 text-[10.5px] text-[#7c849a]">키 값은 이 기기 브라우저에만 저장됩니다.</p>
+        </div>
+        <button type="button" id="btnCloseSettingsX" class="text-[#98a1b5] hover:text-white text-sm font-bold px-2 py-1 cursor-pointer transition">✕</button>
       </div>
 
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold text-[#B3B3B3]">Gemini API Key</label>
-        <input
-          id="modalApiKeyInput"
-          type="text"
-          placeholder="AIzaSy... (내 기기에만 저장됩니다)"
-          class="w-full bg-[#141414] border border-[#333333] rounded-md px-3 py-2 text-xs text-white outline-none"
-        />
-      </div>
+      <div class="space-y-3.5">
+        <div class="modal-section-label">연결</div>
 
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold text-[#B3B3B3]">YouTube Data API Key (유튜브 재생용)</label>
-        <input
-          id="modalYoutubeKeyInput"
-          type="text"
-          placeholder="AIzaSy... (YouTube Data API v3 키)"
-          class="w-full bg-[#141414] border border-[#333333] rounded-md px-3 py-2 text-xs text-white outline-none"
-        />
-      </div>
+        <div>
+          <label class="field-label" for="modalApiKeyInput">Gemini API Key</label>
+          <input
+            id="modalApiKeyInput"
+            type="text"
+            placeholder="AIzaSy... (내 기기에만 저장됩니다)"
+            class="field"
+          />
+        </div>
 
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold text-[#B3B3B3]">독립 기억 시트 웹앱 URL (Apps Script /exec)</label>
-        <input
-          id="modalMemoryUrlInput"
-          type="text"
-          placeholder="https://script.google.com/macros/s/.../exec"
-          class="w-full bg-[#141414] border border-[#333333] rounded-md px-3 py-2 text-xs text-white outline-none"
-        />
-      </div>
+        <div>
+          <label class="field-label" for="modalYoutubeKeyInput">YouTube Data API Key</label>
+          <input
+            id="modalYoutubeKeyInput"
+            type="text"
+            placeholder="AIzaSy... (YouTube Data API v3 키)"
+            class="field"
+          />
+        </div>
 
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold text-[#B3B3B3]">AI 목소리 선택</label>
-        <select id="modalVoiceSelect" class="w-full bg-[#141414] border border-[#333333] rounded-md px-3 py-2 text-xs text-white outline-none">
-          <option value="Leda">Leda (젊고 생기 있는 여성 비서 · 추천)</option>
-          <option value="Zephyr">Zephyr (밝고 상쾌한 젊은 여성)</option>
-          <option value="Aoede">Aoede (친근하고 부드러운 여성)</option>
-          <option value="Kore">Kore (차분하고 또렷한 여성)</option>
-          <option value="Puck">Puck (활기찬 남성)</option>
-          <option value="Charon">Charon (중후한 남성)</option>
-        </select>
-      </div>
+        <div>
+          <label class="field-label" for="modalMemoryUrlInput">독립 기억 시트 웹앱 URL</label>
+          <input
+            id="modalMemoryUrlInput"
+            type="text"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="field"
+          />
+          <p class="field-hint">Apps Script /exec 주소를 붙여넣으세요.</p>
+        </div>
 
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold text-[#B3B3B3]">Live 모델명 (오류 시 변경)</label>
-        <input
-          id="modalModelInput"
-          type="text"
-          class="w-full bg-[#141414] border border-[#333333] rounded-md px-3 py-2 text-xs text-white outline-none"
-        />
+        <div class="modal-section-label pt-1">음성 · 모델</div>
+
+        <div>
+          <label class="field-label" for="modalVoiceSelect">AI 목소리 선택</label>
+          <select id="modalVoiceSelect" class="field">
+            <option value="Leda">Leda (젊고 생기 있는 여성 비서 · 추천)</option>
+            <option value="Zephyr">Zephyr (밝고 상쾌한 젊은 여성)</option>
+            <option value="Aoede">Aoede (친근하고 부드러운 여성)</option>
+            <option value="Kore">Kore (차분하고 또렷한 여성)</option>
+            <option value="Puck">Puck (활기찬 남성)</option>
+            <option value="Charon">Charon (중후한 남성)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="modalModelInput">Live 모델명 (오류 시 변경)</label>
+          <input
+            id="modalModelInput"
+            type="text"
+            class="field"
+          />
+        </div>
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button type="button" id="btnCloseSettings" class="flex-1 py-2.5 rounded-md border border-[#333333] bg-[#2a2a2a] text-xs font-bold text-white cursor-pointer">닫기</button>
-        <button type="button" id="btnSaveSettings" class="flex-1 py-2.5 rounded-md bg-[#E50914] text-xs font-bold text-white cursor-pointer">저장</button>
+        <button type="button" id="btnCloseSettings" class="flex-1 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-bold text-white cursor-pointer transition">닫기</button>
+        <button type="button" id="btnSaveSettings" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white cursor-pointer transition" style="background: linear-gradient(160deg, #ff4a5d, #d2132a); border: 1px solid rgba(255,128,140,0.42); box-shadow: 0 12px 26px -16px rgba(255,47,69,1), inset 0 1px 0 rgba(255,255,255,0.24);">저장</button>
       </div>
     </div>
   </div>
 
   <!-- 토스트 -->
-  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-md bg-[#2a2a2a] border border-[#444444] text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toastBox" class="toast fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 text-xs font-bold opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <script>
     var DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
@@ -579,8 +1324,8 @@
       if (!badge) return;
       badge.textContent = labelText || ('기억 ' + loadedMemoryCount + '건 로드됨');
       badge.className = loadedMemoryCount > 0
-        ? 'text-[11px] px-2 py-0.5 rounded bg-[#13261a] border border-[#4ade80]/50 text-[#4ade80] font-bold'
-        : 'text-[11px] px-2 py-0.5 rounded bg-[#141414] border border-[#333333] text-[#B3B3B3] font-bold';
+        ? 'text-[10.5px] px-2 py-1 rounded-lg bg-[#0d2a20] border border-[#3ee0a5]/40 text-[#67ecc0] font-bold'
+        : 'text-[10.5px] px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[#98a1b5] font-bold';
     }
 
     async function fetchMemoryContext() {
@@ -697,9 +1442,9 @@
         var searchUrl = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(fallbackQuery || '');
         linkEl.href = searchUrl;
         wrap.innerHTML =
-          '<div class="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-[#CCCCCC]">' +
+          '<div class="w-full h-full flex flex-col items-center justify-center gap-3 p-5 text-center text-xs text-[#98a1b5]">' +
             '<div>바로 재생할 영상 ID를 찾지 못했습니다.</div>' +
-            '<a href="' + searchUrl + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded bg-[#E50914] text-white font-bold">유튜브 검색 결과 열기</a>' +
+            '<a href="' + searchUrl + '" target="_blank" rel="noopener noreferrer" class="accent-btn-sm">유튜브 검색 결과 열기</a>' +
           '</div>';
       }
     }
@@ -818,17 +1563,17 @@
       btn.classList.remove('live-active');
 
       if (phase === 'STANDBY') {
-        dot.className = 'w-2 h-2 rounded-full bg-blue-400 animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-[#5ad1ff] animate-pulse';
         label.textContent = '호출 대기';
-        label.className = 'text-blue-300 font-bold';
-        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#172038] border border-blue-500/50 text-xs font-bold';
+        label.className = 'text-[#a9e5ff] font-bold';
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0d2233] border border-[#5ad1ff]/45 text-[11.5px] font-bold';
         badge.textContent = '💤 0원 대기중';
-        badge.className = 'px-2.5 py-1 rounded-full bg-[#172038] border border-blue-500/50 text-xs font-bold text-blue-300';
-        iconWrap.className = 'w-11 h-11 rounded-full bg-[#172038] text-blue-300 flex items-center justify-center shrink-0';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#0d2233] border border-[#5ad1ff]/45 text-[10.5px] font-bold text-[#a9e5ff]';
+        iconWrap.className = 'w-11 h-11 rounded-full flex items-center justify-center shrink-0';
         title.textContent = '"런비스!" 부르면 자동 연결 (수동 시작 가능)';
         sub.textContent = '요금 0원 호출 대기 중 · 대화 종료 후 20초 무음 시 자동 복귀';
         swBadge.textContent = '대기';
-        swBadge.className = 'px-3 py-1 rounded bg-[#172038] text-blue-300 text-xs font-bold shrink-0';
+        swBadge.className = 'px-3 py-1 rounded-lg bg-[#0d2233] text-[#a9e5ff] text-[11px] font-black shrink-0';
         muteBtn.classList.add('hidden');
         volWrap.classList.add('hidden');
         statusEl.textContent = customStatus || '💤 요금 0원 대기 중 — "런비스!"라고 부르면 바로 연결됩니다.';
@@ -836,17 +1581,17 @@
       }
 
       if (phase === 'OFF') {
-        dot.className = 'w-2 h-2 rounded-full bg-[#666666]';
+        dot.className = 'w-2 h-2 rounded-full bg-[#5b6376]';
         label.textContent = '대기중';
-        label.className = 'text-[#999999] font-bold';
-        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333333] text-xs font-bold';
+        label.className = 'text-[#98a1b5] font-bold';
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11.5px] font-bold';
         badge.textContent = '⏸ 대기중';
-        badge.className = 'px-2.5 py-1 rounded-full bg-[#141414] border border-[#333333] text-xs font-bold text-[#999999]';
-        iconWrap.className = 'w-11 h-11 rounded-full bg-[#2a2a2a] text-white flex items-center justify-center shrink-0';
+        badge.className = 'px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10.5px] font-bold text-[#98a1b5]';
+        iconWrap.className = 'w-11 h-11 rounded-full flex items-center justify-center shrink-0';
         title.textContent = '실시간 음성 대화 시작';
         sub.textContent = '호출 대기 ON 시 "런비스!"로 자동 연결 · 20초 무음 자동 종료';
         swBadge.textContent = 'OFF';
-        swBadge.className = 'px-3 py-1 rounded bg-[#2a2a2a] text-[#999999] text-xs font-bold shrink-0';
+        swBadge.className = 'px-3 py-1 rounded-lg bg-white/5 text-[#98a1b5] text-[11px] font-black shrink-0';
         muteBtn.classList.add('hidden');
         volWrap.classList.add('hidden');
         statusEl.textContent = customStatus || '[실시간 음성 대화 시작] 또는 노트북에서는 [💤 호출 대기 ON]을 눌러보세요.';
@@ -854,12 +1599,12 @@
       }
 
       if (phase === 'CONNECTING') {
-        dot.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-[#ffc44d] animate-pulse';
         label.textContent = '연결중';
-        label.className = 'text-yellow-300 font-bold';
-        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#262212] border border-yellow-500/50 text-xs font-bold';
+        label.className = 'text-[#ffd783] font-bold';
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2b2210] border border-[#ffc44d]/45 text-[11.5px] font-bold';
         badge.textContent = '🔄 연결중...';
-        badge.className = 'px-2.5 py-1 rounded-full bg-[#262212] border border-yellow-500/50 text-xs font-bold text-yellow-300';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#2b2210] border border-[#ffc44d]/45 text-[10.5px] font-bold text-[#ffd783]';
         title.textContent = '런비스 Live 서버 연결 중...';
         swBadge.textContent = '...';
         statusEl.textContent = customStatus || '독립 기억 시트 스캔 및 서버 연결 중...';
@@ -867,43 +1612,43 @@
       }
 
       btn.classList.add('live-active');
-      iconWrap.className = 'w-11 h-11 rounded-full bg-white text-[#E50914] flex items-center justify-center shrink-0';
+      iconWrap.className = 'w-11 h-11 rounded-full flex items-center justify-center shrink-0';
       title.textContent = isStandbyMode ? '통화 종료 → 0원 호출 대기로 돌아가기' : '통화 종료하기 (LIVE 연결됨)';
       sub.textContent = isEarphoneMode
         ? '🎧 이어폰 모드 작동 중 (이어폰으로 듣고 말하기)'
         : '🔊 스피커폰 모드 작동 중 (에코 차단 활성)';
       swBadge.textContent = 'LIVE';
-      swBadge.className = 'px-3 py-1 rounded bg-white text-[#E50914] text-xs font-black shrink-0';
+      swBadge.className = 'px-3 py-1 rounded-lg bg-white text-[#c9001a] text-[11px] font-black shrink-0';
       muteBtn.classList.remove('hidden');
       volWrap.classList.remove('hidden');
 
       if (phase === 'LISTENING') {
         if (isMuted) {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          dot.className = 'w-2 h-2 rounded-full bg-[#ffc44d]';
           label.textContent = '음소거됨';
-          label.className = 'text-amber-300 font-bold';
-          pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#262212] border border-amber-500/60 text-xs font-bold';
+          label.className = 'text-[#ffd783] font-bold';
+          pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2b2210] border border-[#ffc44d]/55 text-[11.5px] font-bold';
           badge.textContent = '🔇 음소거 유지';
-          badge.className = 'px-2.5 py-1 rounded-full bg-[#262212] border border-amber-500/60 text-xs font-bold text-amber-300';
+          badge.className = 'px-2.5 py-1 rounded-full bg-[#2b2210] border border-[#ffc44d]/55 text-[10.5px] font-bold text-[#ffd783]';
           statusEl.textContent = customStatus || '🔇 마이크 음소거 중 (오디오 전송 중단 · 요금 0원 대기 상태)';
         } else {
-          dot.className = 'w-2 h-2 rounded-full bg-[#E50914] animate-ping';
+          dot.className = 'w-2 h-2 rounded-full bg-[#ff2f45] animate-ping';
           label.textContent = '듣는중';
           label.className = 'text-white font-bold';
-          pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2a1214] border border-[#E50914] text-xs font-bold';
+          pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2a0d12] border border-[#ff2f45]/55 text-[11.5px] font-bold';
           badge.textContent = '🎤 듣는중';
-          badge.className = 'px-2.5 py-1 rounded-full bg-[#2a1214] border border-[#E50914] text-xs font-bold text-[#ff6b72]';
+          badge.className = 'px-2.5 py-1 rounded-full bg-[#2a0d12] border border-[#ff2f45]/55 text-[10.5px] font-bold text-[#ff9aa4]';
           statusEl.textContent = customStatus || (isStandbyMode
             ? '원장님 말씀을 듣고 있습니다... ("고마워/끝" 또는 20초 무음 시 0원 대기 복귀)'
             : '원장님 말씀을 듣고 있습니다... 바로 말씀해 주세요.');
         }
       } else if (phase === 'THINKING') {
-        dot.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-[#ffc44d] animate-pulse';
         label.textContent = '생각중';
-        label.className = 'text-yellow-300 font-bold';
-        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#262212] border border-yellow-500/60 text-xs font-bold';
+        label.className = 'text-[#ffd783] font-bold';
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2b2210] border border-[#ffc44d]/50 text-[11.5px] font-bold';
         badge.textContent = '⚡ 응답중';
-        badge.className = 'px-2.5 py-1 rounded-full bg-[#262212] border border-yellow-500/60 text-xs font-bold text-yellow-300';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#2b2210] border border-[#ffc44d]/50 text-[10.5px] font-bold text-[#ffd783]';
         statusEl.textContent = customStatus || '응답 생성 중...';
 
         thinkingTimeout = setTimeout(function() {
@@ -912,20 +1657,20 @@
           }
         }, 2500);
       } else if (phase === 'SEARCHING') {
-        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-[#5ad1ff] animate-pulse';
         label.textContent = '검색중';
-        label.className = 'text-sky-300 font-bold';
-        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#102333] border border-sky-400/60 text-xs font-bold';
+        label.className = 'text-[#a9e5ff] font-bold';
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0d2233] border border-[#5ad1ff]/50 text-[11.5px] font-bold';
         badge.textContent = '🔍 검색중...';
-        badge.className = 'px-2.5 py-1 rounded-full bg-[#102333] border border-sky-400/60 text-xs font-bold text-sky-300';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#0d2233] border border-[#5ad1ff]/50 text-[10.5px] font-bold text-[#a9e5ff]';
         statusEl.textContent = customStatus || '정보를 찾고 있습니다...';
       } else if (phase === 'SPEAKING') {
-        dot.className = 'w-2 h-2 rounded-full bg-[#4ade80] animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-[#3ee0a5] animate-pulse';
         label.textContent = '말하는중';
-        label.className = 'text-[#4ade80] font-bold';
-        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#13261a] border border-[#4ade80]/60 text-xs font-bold';
+        label.className = 'text-[#7cf0c6] font-bold';
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0d2a20] border border-[#3ee0a5]/50 text-[11.5px] font-bold';
         badge.textContent = '🔊 말하는중';
-        badge.className = 'px-2.5 py-1 rounded-full bg-[#13261a] border border-[#4ade80]/60 text-xs font-bold text-[#4ade80]';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#0d2a20] border border-[#3ee0a5]/50 text-[10.5px] font-bold text-[#7cf0c6]';
         statusEl.textContent = customStatus || '런비스가 대답하고 있습니다...';
       }
     }
@@ -1246,21 +1991,21 @@
           var gateBadge = document.getElementById('gateStatusBadge');
           if (volBar) {
             volBar.style.width = Math.min(100, vol * 2) + '%';
-            volBar.className = isVoiceDetected ? 'h-full bg-[#4ade80] transition-all duration-75' : 'h-full bg-[#555555] transition-all duration-75';
+            volBar.className = isVoiceDetected ? 'h-full bg-[#3ee0a5] transition-all duration-75' : 'h-full bg-[#4b5468] transition-all duration-75';
           }
           if (gateBadge) {
             if (!isEarphoneMode && (aiPhase === 'SPEAKING' || activeSources.length > 0)) {
               gateBadge.textContent = '에코 차단';
-              gateBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#262212] text-yellow-300 font-bold shrink-0';
+              gateBadge.className = 'text-[10px] px-2 py-0.5 rounded-md bg-[#2b2210] text-[#ffd783] font-bold shrink-0';
             } else if (noiseGateLevel === 0) {
               gateBadge.textContent = '음성 직통';
-              gateBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#13261a] text-[#4ade80] font-bold shrink-0';
+              gateBadge.className = 'text-[10px] px-2 py-0.5 rounded-md bg-[#0d2a20] text-[#67ecc0] font-bold shrink-0';
             } else if (isGateOpen) {
               gateBadge.textContent = '목소리 전송';
-              gateBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#13261a] text-[#4ade80] font-bold shrink-0';
+              gateBadge.className = 'text-[10px] px-2 py-0.5 rounded-md bg-[#0d2a20] text-[#67ecc0] font-bold shrink-0';
             } else {
               gateBadge.textContent = '잡음 차단';
-              gateBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#222222] text-[#777777] shrink-0';
+              gateBadge.className = 'text-[10px] px-2 py-0.5 rounded-md bg-white/5 text-[#7c8498] shrink-0';
             }
           }
         }
@@ -1611,16 +2356,16 @@
       var stream = document.getElementById('chatStream');
       var wrap = document.createElement('div');
       if (role === 'user') {
-        wrap.className = 'flex flex-col items-end space-y-1';
-        wrap.innerHTML = '<span class="text-[11px] font-bold text-[#999999]">원장님</span>' +
-          '<div class="bg-[#2c2c2c] border border-[#444444] rounded-lg rounded-tr-none px-3.5 py-2 text-xs sm:text-sm text-white max-w-[90%] leading-relaxed">' + escapeHtml(text) + '</div>';
+        wrap.className = 'flex flex-col items-end gap-1';
+        wrap.innerHTML = '<span class="msg-meta">원장님</span>' +
+          '<div class="bubble bubble-user">' + escapeHtml(text) + '</div>';
       } else if (role === 'system') {
         wrap.className = 'flex justify-center';
-        wrap.innerHTML = '<div class="bg-[#2a1416] border border-[#E50914]/50 rounded px-3 py-1.5 text-[11px] text-[#ff8a90] break-all">' + escapeHtml(text) + '</div>';
+        wrap.innerHTML = '<div class="msg-system">' + escapeHtml(text) + '</div>';
       } else {
-        wrap.className = 'flex flex-col items-start space-y-1';
-        wrap.innerHTML = '<span class="text-[11px] font-bold text-[#E50914]">RUN-VIS LIVE</span>' +
-          '<div class="bg-[#181818] border border-[#333333] rounded-lg rounded-tl-none px-3.5 py-2 text-xs sm:text-sm text-[#EAEAEA] max-w-[92%] leading-relaxed">' + escapeHtml(text) + '</div>';
+        wrap.className = 'flex flex-col items-start gap-1';
+        wrap.innerHTML = '<span class="msg-meta msg-meta-ai">RUN-VIS LIVE</span>' +
+          '<div class="bubble bubble-ai">' + escapeHtml(text) + '</div>';
       }
       stream.appendChild(wrap);
       stream.scrollTop = stream.scrollHeight;
@@ -1634,22 +2379,22 @@
       badge.textContent = pendingTasks.length + '건';
       if (pendingTasks.length === 0) {
         approveBtn.classList.add('hidden');
-        area.innerHTML = '<div class="py-7 text-center text-xs text-[#777777]">대화 중 출결·보강·과제·학부모 리포트·기억 저장·자가 교정 규칙이 여기에 카드로 정리됩니다.</div>';
+        area.innerHTML = '<div class="empty-state">대화 중 출결·보강·과제·학부모 리포트·기억 저장·자가 교정 규칙이 여기에 카드로 정리됩니다.</div>';
         return;
       }
 
       approveBtn.classList.remove('hidden');
       area.innerHTML = pendingTasks.map(function(t) {
         var bodyHtml = t.isReport
-          ? '<textarea data-task-edit="' + t.id + '" rows="4" class="w-full bg-[#111111] border border-[#333333] rounded p-2.5 text-xs text-[#EAEAEA] leading-relaxed outline-none">' + escapeHtml(t.summary) + '</textarea>'
-          : '<div class="text-xs text-[#CCCCCC]">' + escapeHtml(t.summary) + '</div>';
-        return '<div class="bg-[#181818] border border-[#383838] rounded-lg p-3.5 space-y-2">' +
-          '<div class="flex items-center justify-between">' +
-            '<div class="flex items-center gap-2">' +
-              '<span class="px-2 py-0.5 rounded bg-[#E50914]/20 border border-[#E50914]/50 text-[#ff6b72] text-[11px] font-bold">' + escapeHtml(t.category) + '</span>' +
-              '<span class="text-sm font-bold text-white">' + escapeHtml(t.student) + '</span>' +
+          ? '<textarea data-task-edit="' + t.id + '" rows="4" class="task-textarea">' + escapeHtml(t.summary) + '</textarea>'
+          : '<div class="task-body">' + escapeHtml(t.summary) + '</div>';
+        return '<div class="task-card space-y-2">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="task-tag">' + escapeHtml(t.category) + '</span>' +
+              '<span class="task-title truncate">' + escapeHtml(t.student) + '</span>' +
             '</div>' +
-            '<button type="button" data-approve-id="' + t.id + '" class="px-3 py-1 rounded bg-[#E50914] hover:bg-[#c80812] text-xs font-bold text-white cursor-pointer">승인</button>' +
+            '<button type="button" data-approve-id="' + t.id + '" class="task-approve">승인</button>' +
           '</div>' +
           bodyHtml +
         '</div>';
@@ -1680,9 +2425,9 @@
       var time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       actionLogs.unshift({ time: time, text: text });
       document.getElementById('logArea').innerHTML = actionLogs.map(function(l) {
-        return '<div class="bg-[#181818] border border-[#2f2f2f] rounded px-3 py-2 flex items-center justify-between gap-2 text-xs">' +
-          '<span class="text-[#DDDDDD] truncate">' + escapeHtml(l.text) + '</span>' +
-          '<span class="text-[#777777] shrink-0">' + l.time + ' 완료</span>' +
+        return '<div class="log-item">' +
+          '<span class="text-[#c9d1e2] truncate">' + escapeHtml(l.text) + '</span>' +
+          '<span class="log-time shrink-0">' + l.time + ' 완료</span>' +
         '</div>';
       }).join('');
     }
@@ -1781,7 +2526,7 @@
       });
       document.getElementById('btnClearLogs').addEventListener('click', function() {
         actionLogs = [];
-        document.getElementById('logArea').innerHTML = '<div class="py-3 text-center text-xs text-[#666666]">완료된 내역이 없습니다.</div>';
+        document.getElementById('logArea').innerHTML = '<div class="empty-state">완료된 내역이 없습니다.</div>';
       });
       document.getElementById('approveAllBtn').addEventListener('click', approveAllTasks);
       document.getElementById('chatForm').addEventListener('submit', handleTextSubmit);
